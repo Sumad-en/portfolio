@@ -120,22 +120,18 @@
                     <p class="mb-2"><span class="lob-field-label">▸ Observation Title:</span> <span class="text-white">@item.Project.ProjectTitle</span></p>
                     <p class="mb-2"><span class="lob-field-label">▸ Behavioral Notes:</span> <span>@item.Project.ProjectDescription</span></p>
 <p class="mb-0">
-    <span class="lob-field-label">▸ External Feed:</span>
-    @if (!string.IsNullOrEmpty(item.Project.VideoLink))
-    {
-        <button type="button"
-                class="lob-btn-video ms-2"
-                data-url="@item.Project.VideoLink"
-                data-title="@item.Project.ProjectTitle"
-                data-code="@item.Course.CourseCode"
-                onclick="openVideoModal(this)">
-            <i class="bi bi-play-fill"></i> Access Video Feed
-        </button>
-    }
-    else
-    {
-        <span style="color: var(--lob-muted);">[NO RECORDED FEED AVAILABLE]</span>
-    }
+                        @if (!string.IsNullOrEmpty(item.Project.VideoLink))
+                        {
+                            <button type="button"
+                                    class="btn btn-outline-info btn-sm"
+                                    data-url="@item.Project.VideoLink"
+                                    data-title="@item.Project.ProjectTitle"
+                                    data-code="@item.Course.CourseCode"
+                                    onclick="openVideoModal(this)">
+                                <i class="bi bi-play-circle"></i> WATCH SURVEILLANCE FEED
+                            </button>
+                        }
+
 </p>
 
 
@@ -210,12 +206,12 @@
     <!-- YouTube Player -->
     <div id="surveillanceModalIframeWrap" style="display: none; width: 100%; border: 1px solid #4c2a85;">
         <div class="ratio ratio-16x9" style="min-height: 450px;">
-            <iframe id="surveillanceModalIframe"
-                    src=""
-                    style="width: 100%; height: 100%; border: 0;"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowfullscreen></iframe>
+                            <iframe id="surveillanceModalIframe"
+                                    src=""
+                                    style="width: 100%; height: 100%; border: 0;"
+                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                    allowfullscreen></iframe>
+
         </div>
     </div>
 
@@ -265,35 +261,39 @@
             bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
 
-     function openVideoModal(element) {
-    resetModalMedia();
+        function openVideoModal(element) {
+            resetModalMedia();
 
-    var rawUrl = (element.getAttribute('data-url') || '').trim();
-    var title = element.getAttribute('data-title');
-    var courseCode = element.getAttribute('data-code');
+            var rawUrl = (element.getAttribute('data-url') || '').trim();
+            var title = element.getAttribute('data-title');
+            var courseCode = element.getAttribute('data-code');
 
-    var match = rawUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
-    var videoId = match ? match[1] : '';
+            var match = rawUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+            var videoId = match ? match[1] : '';
 
-    var modalEl = document.getElementById('surveillanceModal');
-    document.body.appendChild(modalEl);
+            var modalEl = document.getElementById('surveillanceModal');
+            document.body.appendChild(modalEl);
 
-    document.getElementById('surveillanceRawLink').href = rawUrl;
-    document.getElementById('surveillanceModalTitle').textContent = '[' + courseCode + '] // YOUTUBE SURVEILLANCE FEED';
-    document.getElementById('surveillanceModalCaption').textContent = title || 'EXTERNAL RECORDING';
+            var rawLink = document.getElementById('surveillanceRawLink');
+            rawLink.href = rawUrl;
+            rawLink.innerHTML = '<i class="bi bi-box-arrow-up-right"></i> OPEN ON YOUTUBE';
 
-    var slash = String.fromCharCode(47);
-    var embedUrl = videoId
-        ? 'https:' + slash + slash + '://youtube.com' + slash + 'embed' + slash + videoId + '?rel=0'
-        : rawUrl;
+            document.getElementById('surveillanceModalTitle').textContent = '[' + courseCode + '] // YOUTUBE SURVEILLANCE FEED';
+            document.getElementById('surveillanceModalCaption').textContent = title || 'EXTERNAL RECORDING';
 
-    var iframeWrap = document.getElementById('surveillanceModalIframeWrap');
-    var iframe = document.getElementById('surveillanceModalIframe');
-    iframe.src = embedUrl;
-    iframeWrap.style.display = 'block';
+            var origin = encodeURIComponent(window.location.origin);
+            var embedUrl = videoId
+                ? `https://youtube-nocookie.com/embed/{videoId}?rel=0`
+                : rawUrl;
 
-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
-}
+            var iframeWrap = document.getElementById('surveillanceModalIframeWrap');
+            var iframe = document.getElementById('surveillanceModalIframe');
+            iframe.src = embedUrl;
+            iframeWrap.style.display = 'block';
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
 
 
 
