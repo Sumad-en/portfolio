@@ -25,7 +25,8 @@
     .lob-divider { border-color: var(--lob-border); opacity: 1; margin: 1.5rem 0; }
     .lob-btn-video { background-color: transparent; border: 1px solid var(--lob-cyan); color: var(--lob-cyan); padding: 0.25rem 0.85rem; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; transition: 0.15s; }
     .lob-btn-video:hover { background-color: var(--lob-cyan); color: #0b0912; }
-    .lob-surveillance-frame { display: inline-block; border: 2px solid var(--lob-border); background-color: #09070f; padding: 6px; margin-bottom: 0.75rem; }
+    .lob-surveillance-frame { display: inline-block; border: 2px solid var(--lob-border); background-color: #09070f; padding: 6px; margin-bottom: 0.75rem; cursor: pointer; transition: 0.15s; }
+    .lob-surveillance-frame:hover { border-color: var(--lob-purple-bright); box-shadow: 0 0 15px rgba(168, 85, 247, 0.45); }
     .lob-surveillance-tag { display: block; background-color: #0f0c1a; color: var(--lob-red); font-size: 0.7rem; letter-spacing: 1.5px; padding: 2px 6px; margin-bottom: 5px; border-bottom: 1px solid var(--lob-border); }
     .lob-surveillance-img { max-width: 320px; max-height: 210px; object-fit: cover; display: block; border: 1px solid #2e1d4d; }
 </style>
@@ -134,16 +135,28 @@
                     <hr class="lob-divider" />
 
                     <div class="lob-section-bar"><i class="bi bi-camera-video"></i> Visual Surveillance Capture</div>
-                    @if (!string.IsNullOrEmpty(item.ProjectImage.ImageUrl))
+                    @{
+                        var imgSrc = !string.IsNullOrEmpty(item.ProjectImage?.ImageUrl)
+                            ? item.ProjectImage.ImageUrl
+                            : Url.Action("GetImage", "PortfolioView", new { id = item.ProjectImage?.ImageId });
+                        var caption = item.ProjectImage?.ImageCaption ?? item.Project.ProjectTitle;
+                    }
+
+                    @if (!string.IsNullOrEmpty(imgSrc))
                     {
-                        <div class="lob-surveillance-frame">
-                            <span class="lob-surveillance-tag">● REC // CAM-01</span>
-                            <img src="@item.ProjectImage.ImageUrl"
-                                 alt="@item.ProjectImage.ImageCaption"
+                        <div class="lob-surveillance-frame"
+                             title="Click to enlarge surveillance feed"
+                             data-src="@imgSrc"
+                             data-caption="@caption"
+                             data-code="@item.Course.CourseCode"
+                             onclick="openSurveillanceModal(this)">
+                            <span class="lob-surveillance-tag">&#9679; REC &#47;&#47; CAM-01 [CLICK TO ENLARGE]</span>
+                            <img src="@imgSrc"
+                                 alt="@caption"
                                  class="img-fluid lob-surveillance-img" />
                         </div>
                     }
-                    <p class="mb-0"><span class="lob-field-label">▸ Capture Log Note:</span> <span>@item.ProjectImage.ImageCaption</span></p>
+                    <p class="mb-0"><span class="lob-field-label">▸ Capture Log Note:</span> <span>@item.ProjectImage?.ImageCaption</span></p>
                 </div>
             </div>
         }
@@ -154,4 +167,63 @@
             [WARNING]: NO ARCHIVE RECORDS FOUND IN MAINFRAME.
         </div>
     }
+
 </div>
+
+@section Scripts {
+    <div class="modal fade" id="surveillanceModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content" style="background-color: #141021; border: 2px solid #a855f7; border-radius: 0; font-family: 'Consolas', 'Courier New', monospace;">
+                <div class="lob-hazard-strip"></div>
+                <div class="modal-header" style="background-color: #0f0c1a; border-bottom: 1px solid #4c2a85;">
+                    <h5 class="modal-title" style="color: #c084fc; letter-spacing: 1.5px; font-size: 0.95rem; font-weight: 700;">
+                        <i class="bi bi-camera-video text-danger me-2"></i>
+                        <span id="surveillanceModalTitle">VISUAL SURVEILLANCE FEED</span>
+                    </h5>
+                    <div class="d-flex align-items-center gap-3">
+                        <a id="surveillanceRawLink"
+                           href="#"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           style="border: 1px solid #38bdf8; color: #38bdf8; padding: 0.25rem 0.7rem; font-size: 0.75rem; letter-spacing: 1px; text-decoration: none;">
+                            <i class="bi bi-box-arrow-up-right"></i> OPEN RAW FEED
+                        </a>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body text-center p-3" style="background-color: #09070f;">
+                    <img id="surveillanceModalImg"
+                         src=""
+                         alt="Enlarged Surveillance Capture"
+                         class="img-fluid"
+                         style="max-height: 80vh; border: 1px solid #4c2a85;" />
+                </div>
+                <div class="modal-footer justify-content-start" style="background-color: #0f0c1a; border-top: 1px solid #4c2a85;">
+                    <span style="color: #9b8cb5; font-size: 0.85rem;">▸ CAPTURE LOG:</span>
+                    <span id="surveillanceModalCaption" style="color: #ece6f5;" class="ms-2"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openSurveillanceModal(element) {
+            var src = element.getAttribute('data-src');
+            var caption = element.getAttribute('data-caption');
+            var courseCode = element.getAttribute('data-code');
+
+            var modalEl = document.getElementById('surveillanceModal');
+            document.body.appendChild(modalEl);
+
+            document.getElementById('surveillanceModalImg').src = src;
+            document.getElementById('surveillanceRawLink').href = src;
+            document.getElementById('surveillanceModalTitle').textContent = '[' + courseCode + '] // ENLARGED SURVEILLANCE FEED';
+            document.getElementById('surveillanceModalCaption').textContent = caption || 'NO LOG NOTE RECORDED.';
+
+            var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
+    </script>
+}
+
+

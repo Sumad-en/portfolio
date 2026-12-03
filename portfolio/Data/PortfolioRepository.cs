@@ -247,28 +247,19 @@ namespace portfolio.Data
                     await cmd.ExecuteNonQueryAsync();
                 }
 
-                string imageSql = model.ProjectImage.ImageData != null
-                    ? @"UPDATE portfolio.project_image
-                     SET image_caption = @caption, image_data = @data, content_type = @contentType
-                     WHERE image_id = @imageId"
-                    :@"UPDATE portfolio.project_image
-                     SET image_caption = @caption
-                     WHERE image_id = @imageId";
+                string imageSql = @"
+                    UPDATE portfolio.project_image
+                    SET image_caption = @caption,
+                        image_url = COALESCE(@url, image_url)
+                    WHERE image_id = @imageId";
 
                 await using (var cmd = new NpgsqlCommand(imageSql, con, transaction))
                 {
                     cmd.Parameters.AddWithValue("@caption", (object?)model.ProjectImage.ImageCaption ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@url", (object?)model.ProjectImage.ImageUrl?.Trim() ?? DBNull.Value);
                     cmd.Parameters.AddWithValue("@imageId", model.ProjectImage.ImageId);
-
-                    if (model.ProjectImage.ImageData != null)
-                    {
-                        cmd.Parameters.AddWithValue("@data", model.ProjectImage.ImageData);
-                        cmd.Parameters.AddWithValue("@contentType", model.ProjectImage.ContentType ?? "image/jpeg");
-                    }
-
                     await cmd.ExecuteNonQueryAsync();
                 }
-
 
                 await transaction.CommitAsync();
             }
@@ -328,3 +319,4 @@ namespace portfolio.Data
         }
     }
 }
+
