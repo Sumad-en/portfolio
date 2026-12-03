@@ -119,19 +119,27 @@
                     <div class="lob-section-bar"><i class="bi bi-folder2-open"></i> Observation Log &amp; Project Data</div>
                     <p class="mb-2"><span class="lob-field-label">▸ Observation Title:</span> <span class="text-white">@item.Project.ProjectTitle</span></p>
                     <p class="mb-2"><span class="lob-field-label">▸ Behavioral Notes:</span> <span>@item.Project.ProjectDescription</span></p>
-                    <p class="mb-0">
-                        <span class="lob-field-label">▸ External Feed:</span>
-                        @if (!string.IsNullOrEmpty(item.Project.VideoLink))
-                        {
-                            <a href="@item.Project.VideoLink" target="_blank" class="lob-btn-video ms-2">
-                                <i class="bi bi-play-fill"></i> Access Video Feed
-                            </a>
-                        }
-                        else
-                        {
-                            <span style="color: var(--lob-muted);">[NO RECORDED FEED AVAILABLE]</span>
-                        }
-                    </p>
+<p class="mb-0">
+    <span class="lob-field-label">▸ External Feed:</span>
+    @if (!string.IsNullOrEmpty(item.Project.VideoLink))
+    {
+        <button type="button"
+                class="lob-btn-video ms-2"
+                data-url="@item.Project.VideoLink"
+                data-title="@item.Project.ProjectTitle"
+                data-code="@item.Course.CourseCode"
+                onclick="openVideoModal(this)">
+            <i class="bi bi-play-fill"></i> Access Video Feed
+        </button>
+    }
+    else
+    {
+        <span style="color: var(--lob-muted);">[NO RECORDED FEED AVAILABLE]</span>
+    }
+</p>
+
+
+
                     <hr class="lob-divider" />
 
                     <div class="lob-section-bar"><i class="bi bi-camera-video"></i> Visual Surveillance Capture</div>
@@ -186,17 +194,34 @@
                            target="_blank"
                            rel="noopener noreferrer"
                            style="border: 1px solid #38bdf8; color: #38bdf8; padding: 0.25rem 0.7rem; font-size: 0.75rem; letter-spacing: 1px; text-decoration: none;">
-                            <i class="bi bi-box-arrow-up-right"></i> OPEN RAW FEED
+                            <i class="bi bi-box-arrow-up-right"></i> OPEN ON YOUTUBE
                         </a>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                 </div>
-                <div class="modal-body text-center p-3" style="background-color: #09070f;">
-                    <img id="surveillanceModalImg"
-                         src=""
-                         alt="Enlarged Surveillance Capture"
-                         class="img-fluid"
-                         style="max-height: 80vh; border: 1px solid #4c2a85;" />
+<div class="modal-body text-center p-3" style="background-color: #09070f;">
+    <!-- Image Viewer -->
+    <img id="surveillanceModalImg"
+         src=""
+         alt="Enlarged Surveillance Capture"
+         class="img-fluid"
+         style="max-height: 80vh; border: 1px solid #4c2a85; display: none;" />
+
+    <!-- YouTube Player -->
+    <div id="surveillanceModalIframeWrap" style="display: none; width: 100%; border: 1px solid #4c2a85;">
+        <div class="ratio ratio-16x9" style="min-height: 450px;">
+            <iframe id="surveillanceModalIframe"
+                    src=""
+                    style="width: 100%; height: 100%; border: 0;"
+                    referrerpolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen></iframe>
+        </div>
+    </div>
+
+
+
+
                 </div>
                 <div class="modal-footer justify-content-start" style="background-color: #0f0c1a; border-top: 1px solid #4c2a85;">
                     <span style="color: #9b8cb5; font-size: 0.85rem;">▸ CAPTURE LOG:</span>
@@ -207,7 +232,21 @@
     </div>
 
     <script>
+        function resetModalMedia() {
+            var img = document.getElementById('surveillanceModalImg');
+            var iframeWrap = document.getElementById('surveillanceModalIframeWrap');
+            var iframe = document.getElementById('surveillanceModalIframe');
+
+            img.style.display = 'none';
+            img.src = '';
+
+            iframeWrap.style.display = 'none';
+            iframe.src = '';
+        }
+
         function openSurveillanceModal(element) {
+            resetModalMedia();
+
             var src = element.getAttribute('data-src');
             var caption = element.getAttribute('data-caption');
             var courseCode = element.getAttribute('data-code');
@@ -215,15 +254,60 @@
             var modalEl = document.getElementById('surveillanceModal');
             document.body.appendChild(modalEl);
 
-            document.getElementById('surveillanceModalImg').src = src;
+            var img = document.getElementById('surveillanceModalImg');
+            img.src = src;
+            img.style.display = 'inline-block';
+
             document.getElementById('surveillanceRawLink').href = src;
             document.getElementById('surveillanceModalTitle').textContent = '[' + courseCode + '] // ENLARGED SURVEILLANCE FEED';
             document.getElementById('surveillanceModalCaption').textContent = caption || 'NO LOG NOTE RECORDED.';
 
-            var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-            modal.show();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
         }
+
+     function openVideoModal(element) {
+    resetModalMedia();
+
+    var rawUrl = (element.getAttribute('data-url') || '').trim();
+    var title = element.getAttribute('data-title');
+    var courseCode = element.getAttribute('data-code');
+
+    var match = rawUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+    var videoId = match ? match[1] : '';
+
+    var modalEl = document.getElementById('surveillanceModal');
+    document.body.appendChild(modalEl);
+
+    document.getElementById('surveillanceRawLink').href = rawUrl;
+    document.getElementById('surveillanceModalTitle').textContent = '[' + courseCode + '] // YOUTUBE SURVEILLANCE FEED';
+    document.getElementById('surveillanceModalCaption').textContent = title || 'EXTERNAL RECORDING';
+
+    var slash = String.fromCharCode(47);
+    var embedUrl = videoId
+        ? 'https:' + slash + slash + '://youtube.com' + slash + 'embed' + slash + videoId + '?rel=0'
+        : rawUrl;
+
+    var iframeWrap = document.getElementById('surveillanceModalIframeWrap');
+    var iframe = document.getElementById('surveillanceModalIframe');
+    iframe.src = embedUrl;
+    iframeWrap.style.display = 'block';
+
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+
+
+
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalEl = document.getElementById('surveillanceModal');
+            if (modalEl) {
+                modalEl.addEventListener('hidden.bs.modal', resetModalMedia);
+            }
+        });
     </script>
 }
+
+
 
 
